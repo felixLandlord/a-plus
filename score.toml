@@ -1,0 +1,33 @@
+# Example score config — balanced weighted average with hard disqualifiers
+
+[scoring]
+method = "geometric_mean"
+pass_threshold = 60.0
+
+# Automatic FAIL before scoring if any rule is violated
+[disqualifiers]
+profit_factor_below = 1.0
+equity_drawdown_maximal_percent_above = 50.0
+total_net_profit_below = 0.0
+
+[[metrics]]
+name = "profit_factor"
+weight = 40.0
+direction = "higher_is_better"
+min_value = 1.0
+
+[[metrics]]
+name = "equity_drawdown_maximal_%"
+weight = 35.0
+direction = "lower_is_better"
+cap_value = 50.0
+
+[[metrics]]
+name = "total_net_profit"
+weight = 20.0
+direction = "higher_is_better"
+
+[[metrics]]
+name = "expected_payoff"
+weight = 5.0
+direction = "higher_is_better"

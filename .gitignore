@@ -1,0 +1,6 @@
+.commandcode/
+.DS_Store
+mt5docs/
+output/compile/
+output/test/
+run.log
