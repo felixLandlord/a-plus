@@ -16,7 +16,7 @@ input ENUM_TIMEFRAMES    InpEntryTF     = PERIOD_M1;   // Entry Timeframe
 //--- Bollinger Bands (applied to close)
 input int                InpBB_Period   = 20;          // BB Period
 input int                InpBB_Shift    = 0;           // BB Shift
-input double             InpBB_Dev      = 2.0;         // BB Deviations
+input double             InpBB_Dev      = 2.2;         // BB Deviations
 
 //--- MA50 — Exponential, applied to close
 input int                InpMA50_Period = 50;          // MA50 Period
