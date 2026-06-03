@@ -22,7 +22,7 @@ input double             InpBB_Dev      = 2.1;         // BB Deviations
 input int                InpMA50_Period = 50;          // MA50 Period
 
 //--- MA5 High / MA5 Low — Linear Weighted
-input int                InpMA5_Period  = 5;           // MA5 Period
+input int                InpMA5_Period  = 6;           // MA5 Period
 
 //--- MA10 High / MA10 Low — Linear Weighted
 input int                InpMA10_Period = 10;          // MA10 Period
