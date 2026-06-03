@@ -28,9 +28,9 @@ input int                InpMA5_Period  = 5;           // MA5 Period
 input int                InpMA10_Period = 10;          // MA10 Period
 
 //--- Risk management
-input double             InpLotSize     = 0.10;        // Lot Size
+input double             InpLotSize     = 0.01;        // Lot Size
 input long               InpSL_Points   = 5000;        // Stop Loss (points)
-input long               InpTP_Points   = 8000;        // Take Profit (points)
+input long               InpTP_Points   = 15000;       // Take Profit (points)
 input long               InpBE_Points   = 2000;        // Break-Even trigger (points from entry)
 input long               InpTrailStep   = 2000;        // Price must move this much more to trail again
 input long               InpTrailDist   = 1000;        // SL is trailed to this distance behind
