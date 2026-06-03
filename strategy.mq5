@@ -439,7 +439,7 @@ void OnTick()
    if(g_cooldownM5Bar > 0)
    {
       int barsSinceClose = iBarShift(InpSymbol, InpSignalTF, g_cooldownM5Bar);
-      if(barsSinceClose < 10)
+      if(barsSinceClose < 15)
          return;
    }
 
