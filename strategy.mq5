@@ -31,9 +31,9 @@ input int                InpMA10_Period = 10;          // MA10 Period
 input double             InpLotSize     = 0.01;        // Lot Size
 input long               InpSL_Points   = 5000;        // Stop Loss (points)
 input long               InpTP_Points   = 15000;       // Take Profit (points)
-input long               InpBE_Points   = 2000;        // Break-Even trigger (points from entry)
-input long               InpTrailStep   = 2000;        // Price must move this much more to trail again
-input long               InpTrailDist   = 1000;        // SL is trailed to this distance behind
+input long               InpBE_Points   = 1500;        // Break-Even trigger (points from entry)
+input long               InpTrailStep   = 1500;        // Price must move this much more to trail again
+input long               InpTrailDist   = 800;         // SL is trailed to this distance behind
 
 //--- M5 lookback: how many closed M5 bars back to search for a signal
 input int                InpM5Lookback  = 1;           // M5 Signal Lookback (bars)
