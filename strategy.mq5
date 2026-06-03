@@ -28,7 +28,7 @@ input int                InpMA5_Period  = 6;           // MA5 Period
 input int                InpMA10_Period = 10;          // MA10 Period
 
 //--- Risk management
-input double             InpLotSize     = 0.01;        // Lot Size
+input double             InpLotSize     = 0.02;        // Lot Size
 input long               InpSL_Points   = 5000;        // Stop Loss (points)
 input long               InpTP_Points   = 22000;       // Take Profit (points)
 input long               InpBE_Points   = 1500;        // Break-Even trigger (points from entry)
