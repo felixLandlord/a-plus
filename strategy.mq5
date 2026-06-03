@@ -212,7 +212,7 @@ bool M1_BuyPattern()
    // Pattern B (4-bar window) — bearish bar[2], bullish engulf bar[1]
    if(IsM5Aligned(4))
    {
-      bool patB = (c2 < o2) && (c1 > o1) && (c1 > h2);
+      bool patB = (c2 < o2) && (c1 > o1) && (c1 > h2) && ((c1 - o1) > (h1 - l1) * 0.6);
       if(patB) { Print("M1 BUY Pattern B detected"); return true; }
    }
 
@@ -221,7 +221,7 @@ bool M1_BuyPattern()
    {
       if(GetBar(5,o5,h5,l5,c5))
       {
-         bool patC = (c2 < o2) && (c1 > o1) && (c1 > h2);
+         bool patC = (c2 < o2) && (c1 > o1) && (c1 > h2) && ((c1 - o1) > (h1 - l1) * 0.6);
          if(patC) { Print("M1 BUY Pattern C detected"); return true; }
       }
    }
@@ -251,7 +251,7 @@ bool M1_SellPattern()
    // Pattern B (4-bar window) — bullish bar[2], bearish engulf bar[1]
    if(IsM5Aligned(4))
    {
-      bool patB = (c2 > o2) && (c1 < o1) && (c1 < l2);
+      bool patB = (c2 > o2) && (c1 < o1) && (c1 < l2) && ((o1 - c1) > (h1 - l1) * 0.6);
       if(patB) { Print("M1 SELL Pattern B detected"); return true; }
    }
 
@@ -260,7 +260,7 @@ bool M1_SellPattern()
    {
       if(GetBar(5,o5,h5,l5,c5))
       {
-         bool patC = (c2 > o2) && (c1 < o1) && (c1 < l2);
+         bool patC = (c2 > o2) && (c1 < o1) && (c1 < l2) && ((o1 - c1) > (h1 - l1) * 0.6);
          if(patC) { Print("M1 SELL Pattern C detected"); return true; }
       }
    }
