@@ -231,7 +231,8 @@ bool M1_BuyPattern()
    {
       if(!GetBar(3,o3,h3,l3,c3)) return false;
       if(!GetBar(4,o4,h4,l4,c4)) return false;
-      bool patA = (c1 > o1) && (c2 > o2) && (c3 > o3) && (c4 > o4);
+      bool patA = (c1 > o1) && (c2 > o2) && (c3 > o3) && (c4 > o4)
+                && (c1 - o1) > 100 * SymbolInfoDouble(InpSymbol, SYMBOL_POINT);
       if(patA) { Print("M1 BUY Pattern A detected"); return true; }
    }
 
