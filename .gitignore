@@ -1,0 +1,6 @@
+.commandcode/
+.DS_Store
+output/compile/
+output/test/
+output/score.log
+run.log
