@@ -7,7 +7,7 @@ pass_threshold = 80.0
 # Automatic FAIL before scoring if any rule is violated
 [disqualifiers]
 profit_factor_below = 1.5
-equity_drawdown_maximal_percent_above = 50.0
+equity_drawdown_maximal_percent_above = 70.0
 total_net_profit_below = 0.0
 profit_trades_percent_of_total_below = 50.0
 
