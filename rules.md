@@ -78,6 +78,7 @@ bash run.sh --commit "tighten rsi entry threshold to 35/65"
   - `rules.md`, `README.md`, `.gitignore` — repo docs and config.
   - `output/` — anything created there by the pipeline (logs, reports, metrics, scores).
 - Add external libraries or dependencies. You can only use what MQL5 natively provides.
+- Use any function or action that modifies an open position's SL or TP after submission — this includes `TRADE_ACTION_SLTP`, `OrderModify`, `PositionModify`, or any equivalent. See the SL/TP immutability rule under Strategy hard constraints.
 - Bypass `run.sh` or tamper with scoring. The score result printed by `run.sh` (driven by `score.toml`) is the ground truth metric.
 
 **The goal is simple: maximize the score.** Edit `strategy.mq5`, then run `bash run.sh --commit "..."`. The script handles compile → backtest → metrics → score, prints a one-line result (e.g. `PASS (85.2 / 100)` or `FAIL (disqualified)`), and logs it to `output/scores.log`. A higher score is better. You do not commit manually — `run.sh` commits only when the score beats the pass threshold (80.0) and improves on the previous numeric score in `output/scores.log`. Otherwise the change is discarded and nothing is committed.
@@ -131,7 +132,7 @@ You have complete freedom to explore any trading strategy direction. This list i
 - **Indicator tuning**: Adjust periods, deviations, multipliers, or any parameter of any indicator in use.
 - **Logic**: Rewrite entry and exit conditions from scratch if needed. Change signal types, confirmation requirements, bar-close vs tick logic, time filters, pattern detection, or anything governing when and why a trade fires.
 - **Strategy direction**: You are not locked to the current strategy archetype. Pivot to trend-following, mean reversion, breakout, scalping, or any hybrid — or invent something entirely different.
-- **Exit logic**: Use fixed SL/TP, trailing stops, time-based exits, signal-based exits, partial closes, or any combination. Whether to use a trailing stop at all is your call.
+- **Exit logic**: Use fixed SL/TP. Do not use trailing stops, time-based exits, signal-based exits, manual exits, partial closes, or any combination.
 
 The possibilities are endless. Think freely.
 
@@ -141,23 +142,48 @@ The possibilities are endless. Think freely.
 
 These are fixed rules. Every strategy you write or tune must strictly follow all of them — any code that violates these is invalid.
 
-- **Risk-to-reward**: Always **1:1.5 RR**. If you risk 10 USD, the take profit must target 15 USD.
+- **Risk-to-reward**: Always **1:1.5 RR**, computed at entry: TP distance (in price) must equal exactly 1.5 × SL distance, where SL distance is whatever your entry logic computes. If a broker/symbol minimum stop distance forces SL wider, TP must scale with it — the ratio holds for every trade, no exceptions. *If you risk 10 USD, the take profit must target 15 USD.*
+- **SL/TP are immutable once set**: after a position opens, its SL and TP may never be modified, for any reason — no trailing stops, no breakeven stops, no partial closes, no time-based early exits, no calls that alter an open position's SL/TP (`TRADE_ACTION_SLTP`, `OrderModify`, `PositionModify`, or equivalent). SL/TP are set once at `TRADE_ACTION_DEAL` time and never touched again. If you want the position to behave differently as price moves, express that in how SL distance is *calculated at entry* — not by editing the position afterward.
 - **Symbol**: **USA100** only (fixed).
 - **Timeframe**: **M1** only for entries (fixed). You may use other timeframes — or several in combination — for analysis, confluence, trend direction, or confirmation, but all trade entries must fire on **M1**.
 - **Starting deposit**: 55 USD total, but only 50 USD is tradable. The remaining 5 USD covers swap and commissions.
 - **Leverage**: **1:500** (fixed).
 - **One trade at a time**: Only one open position is allowed. No new trade may be opened until the current one closes.
-- **Dynamic lot sizing with a 1.5x scale factor**: Lot sizes grow and shrink by a factor of 1.5 based on the outcome of each trade. The base lot size (first trade, or after any loss while balance is under 50 USD) corresponds to a 10 USD risk.
+- **Dynamic lot sizing with a 1.5x scale factor**: Lot sizes grow and shrink by a factor of 1.5 based on the outcome of each trade. The **base lot** (first trade, or after any loss while balance is under 50 USD) is whatever lot size risks at most **10 USD** at your chosen SL distance — not a fixed lot count.
+- **300.00 lot ceiling — strategy ends**: Once total lot sizing reaches **300.00 lots** (the maximum exposure cap), that entry is the last trade the strategy may take. After that position closes — **win or loss** — open no further positions. The strategy is finished.
+
+### Trade Outcome Definition
+
+A trade has exactly one of two outcomes, determined solely by which fixed level was hit:
+
+- **Win** = position closed because price reached the take-profit level set at entry.
+- **Loss** = position closed because price reached the stop-loss level set at entry.
+
+No other exit path is permitted. There is no "breakeven," "partial," "time-based," or "manual" exit.
+If your logic cannot guarantee every trade ends at exactly one of these two levels, the logic is
+invalid — fix the logic, don't add a third outcome category.
 
 **Lot sizing rules in detail:**
 
-The first trade always risks 10 USD (e.g. 0.16 lots).
+What is fixed is the **risk amount** on the base position — at most **10 USD** — not the lot count. You are free to explore different SL/TP distances; keep **1:1.5 RR** and cap initial risk at 10 USD. Lot size depends on SL distance: a tighter stop allows a larger lot for the same dollar risk; a wider stop requires a smaller lot. Compute the **base lot** at entry from your SL distance and the symbol's tick/pip value so that risk ≈ 10 USD.
 
-- **Win** → next trade increases lot size by 1.5x (e.g. 0.16 → 0.24 → 0.36 → ...).
-- **Loss** → next trade decreases lot size by 1.5x (e.g. 0.36 → 0.24 → 0.16 → ...).
-- **If balance falls below 50 USD** (account not yet blown): regardless of sequence, the trade must use the base lot size (0.16) until balance recovers above 50 USD.
+Once you have a base lot, all subsequent trades scale from it by 1.5× — the multiplier applies to your computed base, not to a hardcoded number.
 
-**Example sequence:**
+Before placing a trade, determine its lot size in this exact order — stop at the first rule that applies:
+
+1. If current balance < 50 USD → use base lot (recomputed for current SL distance, ~10 USD risk).
+2. Otherwise, look at the most recently *closed* trade's outcome (per the Trade Outcome Definition above): Win → previous lot × 1.5. Loss → previous lot ÷ 1.5.
+3. If there is no previous closed trade (first trade of the run) → use base lot (~10 USD risk at current SL distance).
+
+- **Win** → next trade increases lot size by 1.5× (e.g. if base is 0.16: 0.16 → 0.24 → 0.36 → ...).
+- **Loss** → next trade decreases lot size by 1.5× (e.g. 0.36 → 0.24 → 0.16 → ...).
+- **If balance falls below 50 USD** (account not yet blown): regardless of sequence, reset to base lot until balance recovers above 50 USD.
+
+There is no other case. Because every trade is defined to end in a win or a loss (see Trade Outcome Definition), no exit can fall outside this table.
+
+> **Note:** Examples below use **0.16** as the base lot — that is one illustrative setup on USA100 with SL at **6000 points** and TP at **9000 points** (1:1.5 RR, ~10 USD risk), not a mandatory lot. Your base lot will differ if your SL distance differs; the scaling rules are the same.
+
+**Example sequence** (assuming base lot = 0.16):
 
 | Trade | Lots | Outcome | Next lots |
 | --- | --- | --- | --- |
@@ -171,9 +197,13 @@ Five consecutive losses from the base lot size will blow the account — the lot
 
 ---
 
-## Full lot breakdown for 1:1.5 RR
+## Full lot breakdown for 1:1.5 RR (example)
 
-After each win, lots scale by 1.5× from the base of 0.16. A single position is capped at **60.00 lots**; total exposure across positions is capped at **300.00 lots**. When the target lot size exceeds 60.00, split it across multiple positions using the guide below.
+This table illustrates the 1.5× win streak **if base lot = 0.16** (USA100, SL **6000 points** / TP **9000 points**, ~10 USD risk). Your actual lot values will differ with different SL distances; the scaling pattern and position-splitting rules are the same.
+
+> **Critical:** The number of steps, lot values, and split counts in this table are specific to base lot **0.16**. A different base lot (from a different SL distance) will produce a different step count before hitting the 60.00 / 300.00 caps and different split groupings — but the same logic applies: scale by 1.5× on each win, keep each position ≤ 60.00 lots, and cap total exposure at 300.00 lots. Use this table as a reference for how to handle any base lot.
+
+A single position is capped at **60.00 lots**; total exposure across positions is capped at **300.00 lots**. When the target lot size exceeds 60.00, split it across multiple positions using the guide below.
 
 | Step | Lots (total) | Lots (split) |
 | --- | --- | --- |
@@ -198,7 +228,7 @@ After each win, lots scale by 1.5× from the base of 0.16. A single position is 
 | 19 | 233.77 | (5 × 46.75) |
 | 20 | 300.00 | (6 × 50.00) |
 
-> **Holy grail**: Reaching step 20 — **300.00 lots** — means advancing 20 consecutive wins from base. That is the ceiling.
+> **Holy grail**: Reaching **300.00 lots** in this example (step 20) means 20 consecutive wins from base. That is the ceiling for this scaling path — the trade at 300.00 lots is the final entry; once it closes, the strategy stops.
 
 ---
 
