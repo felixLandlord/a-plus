@@ -1,11 +1,17 @@
 //+------------------------------------------------------------------+
 //| Strategy: M1 EMA cross with M5 trend filter (USA100)            |
 //|                                                                  |
-//| v5 - multi-timeframe trend following.                            |
-//|   - M1 EMA(fast) cross M1 EMA(slow) -> signal direction          |
-//|   - M5 EMA(trend) determines allowed direction                   |
-//|   - SL = ATR(14) * InpAtrMulSL (wider for gap tolerance)         |
-//|   - TP = SL * 1.5                                                |
+//| v7 - long-only entries, strict lot scaling per rules.            |
+//|   - BUY on M1 EMA fast/slow cross                                |
+//|   - M5 close > M5 EMA50 trend filter                            |
+//|   - SL = ATR(14) * InpAtrMulSL                                   |
+//|   - TP = SL * 1.5 (1:1.5 RR)                                     |
+//|   - SL/TP immutable                                               |
+//|                                                                  |
+//| Lot scaling (strict rules):                                       |
+//|   - First trade OR balance < 50 -> base lot (recomputed)         |
+//|   - Otherwise -> previous trade's lot x 1.5 (W) or / 1.5 (L)    |
+//|   - Scaling chain pauses while balance < 50; resumes on recovery |
 //+------------------------------------------------------------------+
 #property copyright "autoresearch"
 #property version   "1.00"
@@ -29,8 +35,15 @@ int      g_slowHandle;
 int      g_trendHandle;
 int      g_atrHandle;
 datetime g_lastBar;
-double   g_currentLots;
-bool     g_firstTrade;
+
+// Lot scaling state:
+// g_lastClosedLots = actual lots of the most recent *closed* trade
+// g_lastClosedWin  = outcome of the most recent *closed* trade
+// g_hasClosedTrade = true once at least one trade has closed
+double   g_lastClosedLots;
+bool     g_lastClosedWin;
+bool     g_hasClosedTrade;
+
 double   g_totalLotsEver;
 bool     g_strategyDone;
 
@@ -48,11 +61,12 @@ int OnInit()
       return INIT_FAILED;
    }
 
-   g_lastBar       = 0;
-   g_currentLots   = 0.0;
-   g_firstTrade    = true;
-   g_totalLotsEver = 0.0;
-   g_strategyDone  = false;
+   g_lastBar         = 0;
+   g_lastClosedLots  = 0.0;
+   g_lastClosedWin   = false;
+   g_hasClosedTrade  = false;
+   g_totalLotsEver   = 0.0;
+   g_strategyDone    = false;
 
    return INIT_SUCCEEDED;
 }
@@ -120,24 +134,33 @@ void OnTick()
    if(CopyBuffer(g_trendHandle, 0, 0, 1, trend) < 1) return;
    if(CopyBuffer(g_atrHandle,   0, 0, 1, atr)   < 1) return;
 
-   bool crossUp   = fast[2] <= slow[2] && fast[1] > slow[1];
-   bool crossDown = fast[2] >= slow[2] && fast[1] < slow[1];
-   if(!crossUp && !crossDown) return;
+   // Long-only: require bullish cross
+   bool crossUp = fast[2] <= slow[2] && fast[1] > slow[1];
+   if(!crossUp) return;
 
-   // M5 trend gate
-   if(crossUp   && trend[0] <= 0) return;
-   if(crossDown && trend[0] >= 0) return;
+   // M5 trend filter: BUY only if M5 close > M5 trend EMA
+   if(iClose(_Symbol, PERIOD_M5, 1) <= trend[0]) return;
 
    int    dg      = (int)SymbolInfoInteger(_Symbol, SYMBOL_DIGITS);
    double slDist  = atr[0] * InpAtrMulSL;
    double minStop = (double)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * _Point;
    if(slDist < minStop) slDist = minStop;
 
+   // Lot sizing per rules:
+   // 1) balance < 50 OR no closed trade yet -> base (recomputed for current SL)
+   // 2) otherwise -> last actual lot x 1.5 (W) or / 1.5 (L)
    double lots;
-   if(g_firstTrade || balance < 50.0 || g_currentLots <= 0.0)
+   if(balance < 50.0 || !g_hasClosedTrade)
+   {
       lots = CalcBaseLots(slDist);
+   }
    else
-      lots = NormLots(g_currentLots);
+   {
+      if(g_lastClosedWin)
+         lots = NormLots(g_lastClosedLots * InpLotScale);
+      else
+         lots = NormLots(g_lastClosedLots / InpLotScale);
+   }
 
    double remaining = InpMaxLotsTotal - g_totalLotsEver;
    if(remaining <= 0) return;
@@ -145,31 +168,26 @@ void OnTick()
    if(lots > InpMaxLotsPerPos) lots = NormLots(InpMaxLotsPerPos);
    if(lots <= 0) return;
 
-   double price = crossUp ? SymbolInfoDouble(_Symbol, SYMBOL_ASK)
-                          : SymbolInfoDouble(_Symbol, SYMBOL_BID);
-   double sl = crossUp ? NormalizeDouble(price - slDist, dg)
-                       : NormalizeDouble(price + slDist, dg);
-   double tp = crossUp ? NormalizeDouble(price + slDist * RR_RATIO, dg)
-                       : NormalizeDouble(price - slDist * RR_RATIO, dg);
+   double price = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double sl    = NormalizeDouble(price - slDist, dg);
+   double tp    = NormalizeDouble(price + slDist * RR_RATIO, dg);
 
    MqlTradeRequest rq = {};
    MqlTradeResult  rs = {};
    rq.action    = TRADE_ACTION_DEAL;
    rq.symbol    = _Symbol;
    rq.volume    = lots;
-   rq.type      = crossUp ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
+   rq.type      = ORDER_TYPE_BUY;
    rq.price     = price;
    rq.sl        = sl;
    rq.tp        = tp;
-   rq.deviation = 30;  // allow wider slippage
+   rq.deviation = 30;
    rq.magic     = InpMagic;
 
    if(OrderSend(rq, rs))
    {
-      g_currentLots   = lots;
-      g_firstTrade    = false;
       g_totalLotsEver += lots;
-      Print((crossUp ? "BUY" : "SELL"), " lots=", lots, " SL=", sl, " TP=", tp);
+      Print("BUY lots=", lots, " SL=", sl, " TP=", tp);
    }
    else
       Print("OrderSend failed: ", GetLastError());
@@ -189,20 +207,17 @@ void OnTradeTransaction(const MqlTradeTransaction& tr,
    double profit  = HistoryDealGetDouble(tk, DEAL_PROFIT);
    double balance = AccountInfoDouble(ACCOUNT_BALANCE);
 
+   // Track most-recent-closed-trade outcome (only if balance >= 50,
+   // so the scaling chain pauses during the balance<50 recovery period).
+   if(balance >= 50.0)
+   {
+      g_lastClosedLots  = HistoryDealGetDouble(tk, DEAL_VOLUME);
+      g_lastClosedWin   = (profit > 0);
+      g_hasClosedTrade  = true;
+   }
+   // else: while balance < 50, lots are recomputed as base each entry,
+   // and the lastClosedLots/lastClosedWin remain from before the drop.
+
    if(g_totalLotsEver >= InpMaxLotsTotal - 0.001 && !HasOpenPosition())
-   {
       g_strategyDone = true;
-      return;
-   }
-
-   if(balance < 50.0)
-   {
-      g_currentLots = 0.0;
-      return;
-   }
-
-   if(profit > 0)
-      g_currentLots = NormLots(g_currentLots * InpLotScale);
-   else
-      g_currentLots = NormLots(g_currentLots / InpLotScale);
 }
