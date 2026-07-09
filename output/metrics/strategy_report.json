@@ -13,12 +13,15 @@
         "inputs": {
           "InpAtrMulSL": "4.0",
           "InpAtrPeriod": "14",
+          "InpCooldownBars": "3",
           "InpFastPeriod": "9",
           "InpLotScale": "1.5",
           "InpMagic": "20260709",
           "InpMaxLotsPerPos": "60.0",
           "InpMaxLotsTotal": "300.0",
           "InpRiskUsd": "10.0",
+          "InpRsiMin": "55.0",
+          "InpRsiPeriod": "14",
           "InpSlowPeriod": "21",
           "InpTrendPeriod": "50"
         },

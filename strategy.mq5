@@ -26,6 +26,9 @@ input double InpRiskUsd       = 10.0;      // Base risk in USD
 input double InpLotScale      = 1.5;       // Win/loss scaling
 input double InpMaxLotsPerPos = 60.0;
 input double InpMaxLotsTotal  = 300.0;
+input int    InpRsiPeriod     = 14;        // RSI confirmation
+input double InpRsiMin        = 55.0;      // BUY only if RSI > this
+input int    InpCooldownBars  = 3;         // M1 bars to skip after a losing trade
 input int    InpMagic         = 20260709;
 
 #define RR_RATIO 1.5
@@ -46,6 +49,7 @@ bool     g_hasClosedTrade;
 
 double   g_totalLotsEver;
 bool     g_strategyDone;
+int      g_cooldownLeft = 0;
 
 int OnInit()
 {
@@ -215,6 +219,10 @@ void OnTradeTransaction(const MqlTradeTransaction& tr,
       g_lastClosedWin   = (profit > 0);
       g_hasClosedTrade  = true;
    }
+
+   // Cooldown after a loss
+   if(profit <= 0)
+      g_cooldownLeft = InpCooldownBars;
    // else: while balance < 50, lots are recomputed as base each entry,
    // and the lastClosedLots/lastClosedWin remain from before the drop.
 
