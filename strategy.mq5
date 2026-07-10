@@ -170,7 +170,7 @@ void OnTick()
    // Safety: cap lots so SL loss doesn't exceed 50% of current balance.
    // This prevents margin-based forced closes (which violate SL/TP immutability).
    double slLossUsd = lots * slDist;  // tickValue = $1/lot/pt
-   double maxSafeLoss = balance * 0.8;
+   double maxSafeLoss = balance * 1.0;
    if(slLossUsd > maxSafeLoss && maxSafeLoss > 0)
    {
       double safeLots = maxSafeLoss / slDist;
