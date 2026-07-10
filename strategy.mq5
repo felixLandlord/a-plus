@@ -19,7 +19,7 @@ input int    InpSlowPeriod    = 21;        // M1 slow EMA
 input int    InpTrendPeriod   = 50;        // M5 trend EMA
 input int    InpAtrPeriod     = 14;        // ATR period (M1)
 input double InpAtrMulSL      = 4.0;       // SL distance = ATR * this
-input double InpRiskUsd       = 9.0;       // Base risk in USD
+input double InpRiskUsd       = 10.0;      // Base risk in USD
 input double InpLotScale      = 1.5;       // Win/loss scaling
 input double InpMaxLotsPerPos = 60.0;
 input double InpMaxLotsTotal  = 300.0;
