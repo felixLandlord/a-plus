@@ -81,7 +81,7 @@ bash run.sh --commit "tighten rsi entry threshold to 35/65"
 - Use any function or action that modifies an open position's SL or TP after submission — this includes `TRADE_ACTION_SLTP`, `OrderModify`, `PositionModify`, or any equivalent. See the SL/TP immutability rule under Strategy hard constraints.
 - Bypass `run.sh` or tamper with scoring. The score result printed by `run.sh` (driven by `score.toml`) is the ground truth metric.
 
-**The goal is simple: maximize the score.** Edit `strategy.mq5`, then run `bash run.sh --commit "..."`. The script handles compile → backtest → metrics → score, prints a one-line result (e.g. `PASS (85.2 / 100)` or `FAIL (disqualified)`), and logs it to `output/scores.log`. A higher score is better. You do not commit manually — `run.sh` commits only when the score beats the pass threshold (80.0) and improves on the previous numeric score in `output/scores.log`. Otherwise the change is discarded and nothing is committed.
+**The goal is simple: maximize the score.** Edit `strategy.mq5`, then run `bash run.sh --commit "..."`. The script handles compile → backtest → metrics → score, prints a one-line result (e.g. `PASS (85.2 / 100)` or `FAIL (disqualified)`), and logs it to `output/scores.log`. A higher score is better. You do not commit manually — `run.sh` commits only when the score beats the pass threshold (80.0) and improves on the best PASS score so far (`output/best_pass.score`). Otherwise the change is discarded and nothing is committed.
 
 **Simplicity criterion**: All else being equal, simpler is better. A marginal score improvement that adds 50 lines of complex nested logic is probably not worth it. Removing a redundant condition and getting equal or better results is a great outcome — that's a simplification win. When evaluating whether to keep a change, weigh the complexity cost against the score improvement. A 0.5 score gain that adds confusing spaghetti entry conditions? Probably not worth it. A 0.5 score gain from cleaning up and tightening a condition? Definitely keep.
 
@@ -91,7 +91,7 @@ bash run.sh --commit "tighten rsi entry threshold to 35/65"
 
 ## Logging results
 
-Each run writes metrics for that run only to `output/metrics/strategy_report.json` — it is overwritten every time, not appended. The score summary is printed to the terminal, saved to `output/score.log`, and appended to `output/scores.log` for run history.
+Each run writes metrics for that run only to `output/metrics/strategy_report.json` — it is overwritten every time, not appended. The score summary is printed to the terminal, saved to `output/score.log`, and appended to `output/scores.log` for run history. The best PASS score used for commit decisions is stored in `output/best_pass.score` (updated only on a successful commit).
 
 ---
 
@@ -110,8 +110,8 @@ LOOP FOREVER:
    ```
 
 4. Read the result from the terminal — the `📋` summary line (e.g. `PASS (85.2 / 100)` or `FAIL (disqualified)`), plus whether `run.sh` printed `✔ Committed` or `✗ No commit`.
-5. **Committed** — the score beat the pass threshold (80.0) and, if not the first run, the previous score in `output/scores.log`. The change is already saved. Keep iterating — try to improve the strategy further and maximize the score.
-6. **Not committed** — the run failed, was disqualified, scored below the threshold, or did not beat the previous score. No git commit was made; `strategy.mq5` still reflects your attempted change, so revert or edit it and try again.
+5. **Committed** — the score beat the pass threshold (80.0) and, if not the first PASS commit, the best PASS score so far. The change is already saved. Keep iterating — try to improve the strategy further and maximize the score.
+6. **Not committed** — the run failed, was disqualified, scored below the threshold, or did not beat the best PASS score. No git commit was made; `strategy.mq5` still reflects your attempted change, so revert or edit it and try again.
 7. Go back to step 2. Never stop. Always strive to maximize the score to its fullest.
 
 The idea is that you are a completely autonomous researcher trying things out. Each commit on the branch is a validated improvement — `run.sh` handles that automatically. You focus on generating ideas and running the pipeline.

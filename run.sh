@@ -7,6 +7,7 @@ cd "$ROOT"
 MT5_INSTALL="${MT5_INSTALL:-/Users/landlord/Library/Application Support/net.metaquotes.wine.metatrader5/drive_c/Program Files/MetaTrader 5}"
 SCORE_LOG="output/score.log"
 SCORES_LOG="output/scores.log"
+BEST_PASS_FILE="output/best_pass.score"
 PASS_THRESHOLD=80.0
 
 score_gt() {
@@ -41,10 +42,18 @@ parse_numeric_score() {
   sed -E 's/^(PASS|FAIL) \(([0-9.]+) \/ 100\)/\2/' <<<"$summary"
 }
 
-last_numeric_score() {
-  local log="$1"
-  [[ -f "$log" ]] || return 0
-  grep -E '^(PASS|FAIL) \([0-9.]+ / 100\)$' "$log" | tail -1 | sed -E 's/^(PASS|FAIL) \(([0-9.]+) \/ 100\)/\2/'
+# O(1) — single number stored on successful commit
+best_pass_score() {
+  local file="$1"
+  [[ -f "$file" ]] || return 0
+  tr -d '[:space:]' <"$file"
+}
+
+write_best_pass_score() {
+  local file="$1"
+  local score="$2"
+  mkdir -p "$(dirname "$file")"
+  printf '%s\n' "$score" >"$file"
 }
 
 usage() {
@@ -122,7 +131,7 @@ if [[ ! -f "$SCORE_LOG" ]]; then
   echo "⚠ No score log found, skipping score check."
 else
   SUMMARY="$(parse_score_summary "$SCORE_LOG")"
-  PREV_SCORE="$(last_numeric_score "$SCORES_LOG")"
+  BEST_PASS="$(best_pass_score "$BEST_PASS_FILE")"
 
   echo "📋 $SUMMARY"
   echo "$SUMMARY" >> "$SCORES_LOG"
@@ -132,15 +141,15 @@ else
   else
     NEW_SCORE="$(parse_numeric_score "$SUMMARY")"
 
-    if score_gt "$NEW_SCORE" "$PASS_THRESHOLD" && { [[ -z "$PREV_SCORE" ]] || score_gt "$NEW_SCORE" "$PREV_SCORE"; }; then
+    if score_gt "$NEW_SCORE" "$PASS_THRESHOLD" && { [[ -z "$BEST_PASS" ]] || score_gt "$NEW_SCORE" "$BEST_PASS"; }; then
       git add .
       git commit -m "[score: ${NEW_SCORE}] ${COMMIT_MSG}"
-      echo "✔ Committed — score ${NEW_SCORE} > ${PASS_THRESHOLD}${PREV_SCORE:+ and > ${PREV_SCORE}}."
+      write_best_pass_score "$BEST_PASS_FILE" "$NEW_SCORE"
+      echo "✔ Committed — score ${NEW_SCORE} > ${PASS_THRESHOLD}${BEST_PASS:+ and > best pass ${BEST_PASS}}."
     else
-      echo "✗ No commit — score ${NEW_SCORE} must be > ${PASS_THRESHOLD}${PREV_SCORE:+ and > ${PREV_SCORE}}."
+      echo "✗ No commit — score ${NEW_SCORE} must be > ${PASS_THRESHOLD}${BEST_PASS:+ and > best pass ${BEST_PASS}}."
     fi
   fi
 fi
 
 echo ""
-
