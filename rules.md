@@ -118,6 +118,8 @@ The idea is that you are a completely autonomous researcher trying things out. E
 
 **Compile failures**: If the pipeline fails during compile, read `output/compile/strategy.log`, fix the issue in `strategy.mq5`, and re-run with `bash run.sh --commit "..."`. If the idea is fundamentally broken after a few attempts, move on to a different idea.
 
+**Self-verification**: After a successful backtest, you may read `output/metrics/strategy_report.json` and `output/metrics/trade_report.json` to verify the strategy's correctness, trade outcomes, fixed SL/TP distances, lot-sizing sequence, and compliance with all hard constraints. Both files are automatically overwritten with fresh results after each completed run, so they always describe the latest run only. These generated reports are strictly read-only: use them for inspection and diagnosis only, and never modify, replace, delete, or otherwise tamper with them.
+
 **Timeout**: Each full pipeline run should take a few minutes depending on the backtest date range. If a run hangs beyond 10 minutes, kill it, treat it as a failed run, and try something else.
 
 **NEVER STOP**: Once the experiment loop has begun (after the initial setup), do NOT pause to ask the human if you should continue. Do NOT ask "should I keep going?" or "is this a good stopping point?". The human might be asleep, or away from their computer, and expects you to continue working *indefinitely* until manually stopped. You are autonomous. If you run out of ideas, think harder — consult `mt5docs/`, re-read previous near-misses, try combining improvements, explore more radical logic changes. The loop runs until the human interrupts you, period.
