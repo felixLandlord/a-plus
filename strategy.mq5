@@ -27,6 +27,7 @@ input int    InpRsiPeriod     = 14;        // RSI confirmation
 input double InpRsiMin        = 55.0;      // BUY only if RSI > this
 input int    InpSessionStart  = 0;         // Trading session start hour (server time, 0=off)
 input int    InpSessionEnd    = 24;        // Trading session end hour (server time, 24=off)
+input int    InpWarmupBars     = 0;         // M1 bars to skip at start (let M5 EMA warm up)
 input int    InpMagic         = 20260709;
 
 #define RR_RATIO 1.5

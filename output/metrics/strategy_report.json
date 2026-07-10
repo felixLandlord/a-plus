@@ -24,7 +24,8 @@
           "InpSessionEnd": "24",
           "InpSessionStart": "0",
           "InpSlowPeriod": "21",
-          "InpTrendPeriod": "50"
+          "InpTrendPeriod": "50",
+          "InpWarmupBars": "0"
         },
         "company": "HF Markets (SV) Ltd.",
         "currency": "USD",
