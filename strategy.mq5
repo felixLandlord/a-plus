@@ -167,16 +167,6 @@ void OnTick()
          lots = NormLots(g_lastClosedLots / InpLotScale);
    }
 
-   // Safety: cap lots so SL loss doesn't exceed 50% of current balance.
-   // This prevents margin-based forced closes (which violate SL/TP immutability).
-   double slLossUsd = lots * slDist;  // tickValue = $1/lot/pt
-   double maxSafeLoss = balance * 1.0;
-   if(slLossUsd > maxSafeLoss && maxSafeLoss > 0)
-   {
-      double safeLots = maxSafeLoss / slDist;
-      if(safeLots < lots) lots = NormLots(safeLots);
-   }
-
    double remaining = InpMaxLotsTotal - g_totalLotsEver;
    if(remaining <= 0) return;
    if(lots > remaining) lots = NormLots(remaining);
