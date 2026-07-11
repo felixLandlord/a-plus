@@ -22,11 +22,10 @@ input int    InpSessionMin    = 30;       // session start minute
 input int    InpRangeMinutes  = 6;        // opening range duration
 input int    InpSlPoints      = 6000;     // SL fixed distance in points
 input int    InpMagicNumber   = 203001;
-input int    InpEmaTrendPeriod= 30;       // EMA for trend filter (M15)
+input int    InpEmaTrendPeriod= 35;       // EMA for trend filter (M15)
 
 #define RR_RATIO  1.5
 
-int      g_handleEma;
 int      g_handleEmaM15;
 int      g_lastDay;
 datetime g_lastBar;
@@ -104,8 +103,6 @@ bool HasOpenPosition()
 //+------------------------------------------------------------------+
 int OnInit()
 {
-    g_handleEma = iMA(_Symbol, PERIOD_M1, InpEmaTrendPeriod, 0, MODE_EMA, PRICE_CLOSE);
-    if(g_handleEma == INVALID_HANDLE) { Print("Bad EMA handle"); return INIT_FAILED; }
     g_handleEmaM15 = iMA(_Symbol, PERIOD_M15, InpEmaTrendPeriod, 0, MODE_EMA, PRICE_CLOSE);
     if(g_handleEmaM15 == INVALID_HANDLE) { Print("Bad M15 EMA handle"); return INIT_FAILED; }
 
@@ -132,7 +129,6 @@ int OnInit()
 //+------------------------------------------------------------------+
 void OnDeinit(const int reason)
 {
-    IndicatorRelease(g_handleEma);
     IndicatorRelease(g_handleEmaM15);
 }
 
@@ -237,9 +233,9 @@ void OnTick()
     {
         if(minutesIntoSession < InpRangeMinutes) return; // still building
         if(!BuildRange(dt, g_rangeHigh, g_rangeLow)) return;
-        // Require range to be at least 2000 points wide (filter low-conviction ranges)
+        // Require range to be at least 1900 points wide (filter low-conviction ranges)
         double point = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
-        if((g_rangeHigh - g_rangeLow) < 2000 * point) return;
+        if((g_rangeHigh - g_rangeLow) < 1900 * point) return;
         g_rangeReady = true;
     }
 
