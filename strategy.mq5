@@ -19,7 +19,7 @@
 //--- Inputs
 input int    InpSessionHour   = 15;       // session start hour (server time)
 input int    InpSessionMin    = 30;       // session start minute
-input int    InpRangeMinutes  = 5;        // opening range duration
+input int    InpRangeMinutes  = 6;        // opening range duration
 input int    InpSlPoints      = 6000;     // SL fixed distance in points
 input int    InpMagicNumber   = 203001;
 input int    InpEmaTrendPeriod= 30;       // EMA for trend filter (M15)
