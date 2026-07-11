@@ -225,8 +225,7 @@ void OnTick()
         g_tradedToday = false;
         g_rangeHigh = 0; g_rangeLow = 0;
     }
-    // Skip Mondays (often choppy)
-    if(dt.day_of_week == 1) return;
+    // (no day-of-week filter)
 
     if(g_tradedToday) return; // only one breakout per day
 
