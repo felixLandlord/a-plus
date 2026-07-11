@@ -22,7 +22,7 @@ input int    InpSessionMin    = 30;       // session start minute
 input int    InpRangeMinutes  = 6;        // opening range duration
 input int    InpSlPoints      = 6000;     // SL fixed distance in points
 input int    InpMagicNumber   = 203001;
-input int    InpEmaTrendPeriod= 35;       // EMA for trend filter (M15)
+input int    InpEmaTrendPeriod= 30;       // EMA for trend filter (M15)
 
 #define RR_RATIO  1.5
 
@@ -244,6 +244,13 @@ void OnTick()
     double close2 = iClose(_Symbol, PERIOD_M1, 2);
     if(close1 <= g_rangeHigh) return; // not broken out yet
     if(close2 <= g_rangeHigh) return; // require 2 consecutive bars above range high
+    // Volume confirmation: require the breakout bar to have above-average volume
+    long vol1 = iVolume(_Symbol, PERIOD_M1, 1);
+    long vol2 = iVolume(_Symbol, PERIOD_M1, 2);
+    long vol3 = iVolume(_Symbol, PERIOD_M1, 3);
+    if(vol1 <= 0 || vol2 <= 0 || vol3 <= 0) return;
+    double avgVol = (vol2 + vol3) / 2.0;
+    if(vol1 < avgVol) return; // breakout bar volume below recent average
 
     // Multi-TF trend filter: M1 close above M15 EMA
     double emaM15[1];
