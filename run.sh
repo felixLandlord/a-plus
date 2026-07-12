@@ -8,7 +8,7 @@ MT5_INSTALL="${MT5_INSTALL:-/Users/landlord/Library/Application Support/net.meta
 SCORE_LOG="output/score.log"
 SCORES_LOG="output/scores.log"
 BEST_PASS_FILE="output/best_pass.score"
-PASS_THRESHOLD=80.0
+PASS_THRESHOLD=70.0
 
 score_gt() {
   awk -v a="$1" -v b="$2" 'BEGIN { exit !(a > b) }'

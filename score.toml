@@ -2,20 +2,22 @@
 
 [scoring]
 method = "geometric_mean"
-pass_threshold = 80.0
+pass_threshold = 70.0
 
 # Automatic FAIL before scoring if any rule is violated
 [disqualifiers]
-profit_factor_below = 1.5
+profit_factor_below = 5
 equity_drawdown_maximal_percent_above = 70.0
-total_net_profit_below = 0.0
+total_net_profit_below = 5000.0
 profit_trades_percent_of_total_below = 50.0
+total_trades_below = 5
+maximum_consecutive_losses_above = 3
 
 [[metrics]]
 name = "profit_factor"
 weight = 35.0
 direction = "higher_is_better"
-min_value = 1.5
+min_value = 5
 
 [[metrics]]
 name = "recovery_factor"
