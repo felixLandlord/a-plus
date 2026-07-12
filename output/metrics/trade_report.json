@@ -1,36 +1,6 @@
 [
   {
     "count": 1,
-    "in_time": "2026.03.02 16:34:00",
-    "out_time": "2026.03.02 16:37:20",
-    "type": "buy",
-    "volume": 0.16,
-    "in_price": 24767.85,
-    "out_price": 24857.85,
-    "commission": 0,
-    "swap": 0,
-    "profit": 14.4,
-    "balance": 69.4,
-    "sl": 60,
-    "tp": 90
-  },
-  {
-    "count": 2,
-    "in_time": "2026.03.03 16:31:00",
-    "out_time": "2026.03.03 16:34:40",
-    "type": "buy",
-    "volume": 0.24,
-    "in_price": 24589,
-    "out_price": 24529,
-    "commission": 0,
-    "swap": 0,
-    "profit": -14.4,
-    "balance": 55,
-    "sl": 60,
-    "tp": 90
-  },
-  {
-    "count": 3,
     "in_time": "2026.03.05 16:37:00",
     "out_time": "2026.03.05 16:45:40",
     "type": "buy",
@@ -45,7 +15,7 @@
     "tp": 90
   },
   {
-    "count": 4,
+    "count": 2,
     "in_time": "2026.03.10 16:41:00",
     "out_time": "2026.03.10 17:01:40",
     "type": "buy",
@@ -60,7 +30,7 @@
     "tp": 90
   },
   {
-    "count": 5,
+    "count": 3,
     "in_time": "2026.03.11 15:42:00",
     "out_time": "2026.03.11 15:48:40",
     "type": "buy",
@@ -75,22 +45,7 @@
     "tp": 90
   },
   {
-    "count": 6,
-    "in_time": "2026.03.26 16:07:00",
-    "out_time": "2026.03.26 16:37:20",
-    "type": "buy",
-    "volume": 0.16,
-    "in_price": 24046,
-    "out_price": 23986,
-    "commission": 0,
-    "swap": 0,
-    "profit": -9.6,
-    "balance": 35.8,
-    "sl": 60,
-    "tp": 90
-  },
-  {
-    "count": 7,
+    "count": 4,
     "in_time": "2026.04.15 15:42:00",
     "out_time": "2026.04.15 17:14:40",
     "type": "buy",
@@ -100,12 +55,12 @@
     "commission": 0,
     "swap": 0,
     "profit": 14.4,
-    "balance": 50.2,
+    "balance": 59.8,
     "sl": 60,
     "tp": 90
   },
   {
-    "count": 8,
+    "count": 5,
     "in_time": "2026.05.14 16:41:00",
     "out_time": "2026.05.14 16:50:20",
     "type": "buy",
@@ -115,12 +70,12 @@
     "commission": 0,
     "swap": 0,
     "profit": 21.6,
-    "balance": 71.8,
+    "balance": 81.4,
     "sl": 60,
     "tp": 90
   },
   {
-    "count": 9,
+    "count": 6,
     "in_time": "2026.05.19 16:33:00",
     "out_time": "2026.05.19 16:37:20",
     "type": "buy",
@@ -130,12 +85,12 @@
     "commission": 0,
     "swap": 0,
     "profit": 32.4,
-    "balance": 104.2,
+    "balance": 113.8,
     "sl": 60,
     "tp": 90
   },
   {
-    "count": 10,
+    "count": 7,
     "in_time": "2026.05.22 15:52:00",
     "out_time": "2026.05.22 16:37:40",
     "type": "buy",
@@ -145,12 +100,12 @@
     "commission": 0,
     "swap": 0,
     "profit": 48.6,
-    "balance": 152.8,
+    "balance": 162.4,
     "sl": 60,
     "tp": 90
   },
   {
-    "count": 11,
+    "count": 8,
     "in_time": "2026.05.28 15:38:00",
     "out_time": "2026.05.28 16:30:40",
     "type": "buy",
@@ -160,7 +115,7 @@
     "commission": 0,
     "swap": 0,
     "profit": 72.9,
-    "balance": 225.7,
+    "balance": 235.3,
     "sl": 60,
     "tp": 90
   }

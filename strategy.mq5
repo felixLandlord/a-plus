@@ -25,10 +25,12 @@ input int    InpUptrendBars   = 10;       // M15 EMA must be above value this ma
 input int    InpSlPoints      = 6000;     // SL fixed distance in points
 input int    InpMagicNumber   = 203001;
 input int    InpEmaTrendPeriod= 30;       // EMA for trend filter (M15)
+input int    InpEmaD1Period   = 10;       // EMA for daily regime filter (D1)
 
 #define RR_RATIO  1.5
 
 int      g_handleEmaM15;
+int      g_handleEmaD1;
 int      g_lastDay;
 datetime g_lastBar;
 double   g_baseLots, g_currentLots;
@@ -107,6 +109,8 @@ int OnInit()
 {
     g_handleEmaM15 = iMA(_Symbol, PERIOD_M15, InpEmaTrendPeriod, 0, MODE_EMA, PRICE_CLOSE);
     if(g_handleEmaM15 == INVALID_HANDLE) { Print("Bad M15 EMA handle"); return INIT_FAILED; }
+    g_handleEmaD1 = iMA(_Symbol, PERIOD_D1, InpEmaD1Period, 0, MODE_EMA, PRICE_CLOSE);
+    if(g_handleEmaD1 == INVALID_HANDLE) { Print("Bad D1 EMA handle"); return INIT_FAILED; }
 
     double point = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
     g_slDistance = InpSlPoints * point;
@@ -132,6 +136,7 @@ int OnInit()
 void OnDeinit(const int reason)
 {
     IndicatorRelease(g_handleEmaM15);
+    IndicatorRelease(g_handleEmaD1);
 }
 
 //+------------------------------------------------------------------+
@@ -253,6 +258,12 @@ void OnTick()
     if(vol1 <= 0 || vol2 <= 0 || vol3 <= 0) return;
     double avgVol = (vol2 + vol3) / 2.0;
     if(vol1 < avgVol) return; // breakout bar volume below recent average
+
+    // Daily regime filter: prior daily close above the daily EMA
+    double d1Close = iClose(_Symbol, PERIOD_D1, 1);
+    double emaD1[1];
+    if(CopyBuffer(g_handleEmaD1, 0, 1, 1, emaD1) < 1) return;
+    if(d1Close <= emaD1[0]) return;
 
     // Multi-TF trend filter: M1 close above a gently rising M15 EMA
     int ub = InpUptrendBars + 1;
