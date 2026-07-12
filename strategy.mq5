@@ -20,6 +20,8 @@
 input int    InpSessionHour   = 15;       // session start hour (server time)
 input int    InpSessionMin    = 30;       // session start minute
 input int    InpRangeMinutes  = 6;        // opening range duration
+input int    InpRangeMinPts   = 1900;     // minimum range width (points)
+input int    InpUptrendBars   = 10;       // M15 EMA must be above value this many bars ago
 input int    InpSlPoints      = 6000;     // SL fixed distance in points
 input int    InpMagicNumber   = 203001;
 input int    InpEmaTrendPeriod= 30;       // EMA for trend filter (M15)
@@ -235,7 +237,7 @@ void OnTick()
         if(!BuildRange(dt, g_rangeHigh, g_rangeLow)) return;
         // Require range to be at least 1900 points wide (filter low-conviction ranges)
         double point = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
-        if((g_rangeHigh - g_rangeLow) < 1900 * point) return;
+        if((g_rangeHigh - g_rangeLow) < InpRangeMinPts * point) return;
         g_rangeReady = true;
     }
 
@@ -252,10 +254,13 @@ void OnTick()
     double avgVol = (vol2 + vol3) / 2.0;
     if(vol1 < avgVol) return; // breakout bar volume below recent average
 
-    // Multi-TF trend filter: M1 close above M15 EMA
-    double emaM15[1];
-    if(CopyBuffer(g_handleEmaM15, 0, 1, 1, emaM15) < 1) return;
+    // Multi-TF trend filter: M1 close above a gently rising M15 EMA
+    int ub = InpUptrendBars + 1;
+    double emaM15[];
+    ArrayResize(emaM15, ub);
+    if(CopyBuffer(g_handleEmaM15, 0, 1, ub, emaM15) < ub) return;
     if(close1 <= emaM15[0]) return;
+    if(emaM15[0] <= emaM15[InpUptrendBars]) return;
 
     double lots = NextLots();
     if(lots <= 0) return;
