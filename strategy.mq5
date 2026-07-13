@@ -6,7 +6,9 @@
 //| range midpoint the overnight HIGH breaks first ~76% of the time  |
 //| (and symmetrically for the low). Trade the breakout of the       |
 //| overnight extreme in that predicted direction. Fixed 1:5 SL/TP, |
-//| 5x lot ladder, one position, 60-lot cap.                        |
+//| one position. EXPERIMENTAL: does NOT stop at the 60-lot ceiling; |
+//| the 5x ladder is tracked uncapped but traded volume is capped at |
+//| 60, so trading continues until the backtest ends.               |
 //+------------------------------------------------------------------+
 #property copyright "autoresearch"
 #property version   "2.10"
@@ -16,6 +18,11 @@ input int    InpOnStartH      = 1;      // overnight window start (server hour)
 input int    InpRthStartH     = 16;     // RTH (cash) open hour
 input int    InpRthStartM     = 30;     // RTH open minute
 input int    InpRthEndH       = 18;     // stop taking entries after this hour
+input int    InpMaxEntryMin   = 15;     // max minutes after RTH open to allow entry
+input int    InpSkipBarMin     = 10;    // skip this exact minute-offset bar (-1=none)
+input bool   InpLongOnly      = true;   // take long breakouts only (shorts underperform)
+input int    InpD1Ema         = 10;     // daily trend EMA (longs only above it)
+input bool   InpUseD1Trend    = true;   // require D1 uptrend for long entries
 input double InpMinRangeMult  = 1.0;    // min overnight range as x SL distance
 input int    InpBreakBuffer   = 0;      // breakout confirmation buffer (points)
 input double InpMidMarginFrac = 0.0;    // open must clear midpoint by this x range
@@ -28,6 +35,7 @@ input int    InpMagicNumber   = 207301;
 #define BALANCE_FLOOR  10.0
 #define RISK_USD       2.0
 
+int      g_d1EmaHandle;
 datetime g_lastBar;
 int      g_lastDay;
 double   g_onHigh, g_onLow;
@@ -40,7 +48,6 @@ bool     g_firstTrade;
 double   g_slDistance;
 double   g_tpDistance;
 bool     g_strategyDone;
-bool     g_lastEntryAtMax;
 
 //+------------------------------------------------------------------+
 double TruncateLots(double lots)
@@ -89,7 +96,10 @@ double NextLots()
     if(g_strategyDone) return 0.0;
     double balance = AccountInfoDouble(ACCOUNT_BALANCE);
     if(g_firstTrade || balance < BALANCE_FLOOR) return g_baseLots;
-    return TruncateLots(g_currentLots);
+    // Return the raw (uncapped) ladder value; the 60-lot cap is applied to
+    // the traded volume only, so the ladder can climb above and descend back
+    // through 60 across multiple trades.
+    return g_currentLots;
 }
 
 //+------------------------------------------------------------------+
@@ -133,9 +143,9 @@ bool OpenTrade(ENUM_ORDER_TYPE type, double lots)
     rq.comment   = "on breakout";
     if(!OrderSend(rq, rs)) return false;
 
-    g_currentLots = lots;
+    // Do NOT overwrite g_currentLots with the (capped) traded volume — the
+    // ladder is maintained separately in OnTradeTransaction.
     g_firstTrade = false;
-    g_lastEntryAtMax = (lots >= MAX_LOTS - 1e-8);
     return true;
 }
 
@@ -169,6 +179,9 @@ bool BuildOvernightRange(const MqlDateTime &dt, double &hi, double &lo)
 //+------------------------------------------------------------------+
 int OnInit()
 {
+    g_d1EmaHandle = iMA(_Symbol, PERIOD_D1, InpD1Ema, 0, MODE_EMA, PRICE_CLOSE);
+    if(g_d1EmaHandle == INVALID_HANDLE) return INIT_FAILED;
+
     double point = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
     g_slDistance = InpSlPoints * point;
     g_tpDistance = g_slDistance * RR_RATIO;
@@ -184,12 +197,11 @@ int OnInit()
     g_dir = 0;
     g_tradedToday = false;
     g_strategyDone = false;
-    g_lastEntryAtMax = false;
     return INIT_SUCCEEDED;
 }
 
 //+------------------------------------------------------------------+
-void OnDeinit(const int reason) {}
+void OnDeinit(const int reason) { IndicatorRelease(g_d1EmaHandle); }
 
 //+------------------------------------------------------------------+
 void OnTick()
@@ -218,6 +230,10 @@ void OnTick()
     int rthOpenMin = InpRthStartH * 60 + InpRthStartM;
     if(mod < rthOpenMin) return;                 // still in overnight/pre-open
     if(dt.hour >= InpRthEndH) return;            // too late in the day
+    // Only the opening drive is high quality: skip once too long after open.
+    if(mod - rthOpenMin > InpMaxEntryMin) { g_tradedToday = true; return; }
+    // The 2nd opening bar is uniquely low quality; skip it but keep later bars.
+    if(mod - rthOpenMin == InpSkipBarMin) return;
 
     // At RTH open: capture overnight range and midpoint bias (once/day).
     if(!g_onReady)
@@ -239,6 +255,19 @@ void OnTick()
         // distance tends to produce choppy, failed breakouts.
         if(range < g_slDistance * InpMinRangeMult) g_dir = 0;
 
+        // Shorts underperform on the opening-drive breakout; optionally skip.
+        if(InpLongOnly && g_dir == -1) g_dir = 0;
+
+        // Long breakouts run further in a confirmed daily uptrend.
+        if(InpUseD1Trend && g_dir == 1)
+        {
+            double d1Close = iClose(_Symbol, PERIOD_D1, 1);
+            double d1ema[];
+            ArraySetAsSeries(d1ema, true);
+            if(CopyBuffer(g_d1EmaHandle, 0, 1, 1, d1ema) < 1 || d1Close <= d1ema[0])
+                g_dir = 0;
+        }
+
         g_onReady = true;
     }
     if(g_dir == 0) { g_tradedToday = true; return; }
@@ -248,7 +277,7 @@ void OnTick()
 
     double lots = NextLots();
     if(lots <= 0) return;
-    if(lots > MAX_LOTS) lots = MAX_LOTS;
+    lots = TruncateLots(MathMin(lots, MAX_LOTS));   // cap traded volume at 60
 
     if(g_dir == 1 && close1 > g_onHigh + buffer)
     {
@@ -274,12 +303,6 @@ void OnTradeTransaction(const MqlTradeTransaction& trans,
     long entry = HistoryDealGetInteger(deal, DEAL_ENTRY);
     if(entry != DEAL_ENTRY_OUT && entry != DEAL_ENTRY_INOUT) return;
 
-    if(g_lastEntryAtMax)
-    {
-        g_strategyDone = true;
-        return;
-    }
-
     long reason = HistoryDealGetInteger(deal, DEAL_REASON);
     bool isWin = (reason == DEAL_REASON_TP);
     bool isLoss = (reason == DEAL_REASON_SL);
@@ -292,8 +315,12 @@ void OnTradeTransaction(const MqlTradeTransaction& trans,
         return;
     }
 
+    // Maintain the raw (uncapped) ladder with plain 2-decimal truncation so
+    // it can grow beyond 60 and later descend back through it. Traded volume
+    // is capped at 60 separately in OnTick.
     if(isWin)
-        g_currentLots = TruncateLots(g_currentLots * LOT_SCALE);
+        g_currentLots = MathFloor(g_currentLots * LOT_SCALE * 100.0) / 100.0;
     else
-        g_currentLots = TruncateLots(MathMax(g_baseLots, g_currentLots / LOT_SCALE));
+        g_currentLots = MathMax(g_baseLots,
+                                MathFloor(g_currentLots / LOT_SCALE * 100.0) / 100.0);
 }
