@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
-BASE_BRANCH="${BASE_BRANCH:-base}"
+BASE_BRANCH="${BASE_BRANCH:-base2}"
 
 usage() {
   echo "Usage: $(basename "$0") --prefix \"name\" --date \"tag\"" >&2
